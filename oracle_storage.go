@@ -30,7 +30,8 @@ func NewOracleStorage(ctx context.Context, options *OracleStorageOptions) (*Orac
 	baseStorageOption := sql_based_storage.NewSqlBasedStorageOptions().
 		SetConnectionManager(options.ConnectionManager).
 		SetSqlProvider(NewOracleSqlProvider()).
-		SetTableFullName(options.TableName)
+		SetTableFullName(options.TableName).
+		SetTimeProvider(options.TimeProvider)
 	baseStorage, _ := sql_based_storage.NewSqlBasedStorage(baseStorageOption)
 
 	s := &OracleStorage{
@@ -83,6 +84,10 @@ func (x *OracleStorage) CreateWithVersion(ctx context.Context, lockId string, ve
 type OracleStorageOptions struct {
 	ConnectionManager storage.ConnectionManager[*sql.DB]
 	TableName         string
+
+	// TimeProvider 可选的外部时间源（NTP 等）。设置后 GetTime 不再查询数据库；
+	// 不设置则用数据库服务端时间（本方言的 NowTimestampSql）。
+	TimeProvider storage.TimeProvider
 }
 
 func NewOracleStorageOptions() *OracleStorageOptions {
@@ -98,6 +103,12 @@ func (x *OracleStorageOptions) SetConnectionManager(cm storage.ConnectionManager
 
 func (x *OracleStorageOptions) SetTableName(name string) *OracleStorageOptions {
 	x.TableName = name
+	return x
+}
+
+// SetTimeProvider 注入外部时间源，见字段 TimeProvider 的说明。传 nil 表示用服务端时间。
+func (x *OracleStorageOptions) SetTimeProvider(timeProvider storage.TimeProvider) *OracleStorageOptions {
+	x.TimeProvider = timeProvider
 	return x
 }
 
